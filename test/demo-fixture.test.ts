@@ -45,26 +45,30 @@ describe("The synthetic 20x20 demo fixture", () => {
       store: new FilesystemRunStore(mkdtempSync(join(tmpdir(), "demo-report-"))),
     });
 
+    const review = record.review;
+    expect(review).toBeDefined();
+    if (!review) return;
+
     const report = formatChangeReport({
       contract,
       beforeId: record.beforeId ?? "",
       afterId: record.afterId ?? "",
-      candidateCount: record.review?.candidateCount ?? 0,
-      gainCount: record.review?.gainCount,
-      lossCount: record.review?.lossCount,
+      candidateCount: review.candidateCount,
+      gainCount: review.gainCount,
+      lossCount: review.lossCount,
       validCoverage: record.validCoverage ?? 0,
-      threshold: record.review?.threshold ?? 0,
+      threshold: review.threshold,
       acquiredBefore: record.acquiredBefore ?? "",
       acquiredAfter: record.acquiredAfter ?? "",
       ...reportProvenance(record),
-      reviewLimitations: record.review?.limitations,
+      reviewLimitations: review.limitations,
     });
 
-    expect(record.review?.candidateCount).toBe(51);
-    expect(record.review?.gainCount).toBe(20);
-    expect(record.review?.lossCount).toBe(31);
+    expect(review.candidateCount).toBe(51);
+    expect(review.gainCount).toBe(20);
+    expect(review.lossCount).toBe(31);
     expect(record.validCoverage).toBeCloseTo(0.875);
-    expect(record.review?.threshold).toBe(0.2);
+    expect(review.threshold).toBe(0.2);
     expect(report).toContain("0.875");
     expect(report).toContain("51 candidate");
     expect(report).toContain("20 gain, 31 loss");
