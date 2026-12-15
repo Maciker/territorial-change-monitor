@@ -89,6 +89,8 @@ export function formatChangeReport(input: ReportInput): string {
   ].join("\n");
 }
 
+const navarreDemoFixturePrefix = "data/fixtures/navarre-demo/";
+
 function provenanceLines(input: ReportInput): string[] {
   const provenance = input.provenance;
   const lines = [
@@ -100,8 +102,19 @@ function provenanceLines(input: ReportInput): string[] {
     .join("; ");
   return [
     `Collection: ${provenance.collection}; processing level ${provenance.processingLevelBefore} / ${provenance.processingLevelAfter}; license ${input.contract.sourceLicense}; software ${provenance.softwareVersion}.`,
+    ...syntheticOriginLines(provenance),
     ...lines,
     `Sources: ${hashes}.`,
+  ];
+}
+
+/** Explicit synthetic origin only when every hashed source is the Navarre demo fixture path. */
+function syntheticOriginLines(provenance: ReportProvenance): string[] {
+  const sources = Object.keys(provenance.sourceHashes);
+  if (sources.length === 0) return [];
+  if (!sources.every((source) => source.startsWith(navarreDemoFixturePrefix))) return [];
+  return [
+    `Origin: Sources are the synthetic fixture rasters under ${navarreDemoFixturePrefix}, not Earth observation pixels.`,
   ];
 }
 

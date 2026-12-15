@@ -77,6 +77,77 @@ describe("The change report", () => {
     expect(report).toContain("software 9.9.9");
   });
 
+  it("labels the Navarre demo pair as synthetic when provenance sources are under that fixture path", () => {
+    const report = formatChangeReport({
+      contract: navarreExampleContract,
+      beforeId: "S2A_20240612_NAVARRE_DEMO",
+      afterId: "S2A_20250611_NAVARRE_DEMO",
+      candidateCount: 51,
+      gainCount: 20,
+      lossCount: 31,
+      validCoverage: 0.875,
+      threshold: 0.2,
+      acquiredBefore: "2024-06-12T10:55:00Z",
+      acquiredAfter: "2025-06-11T10:55:00Z",
+      provenance: {
+        collection: "sentinel-2-l2a",
+        processingLevelBefore: "L2A",
+        processingLevelAfter: "L2A",
+        sourceHashes: {
+          "data/fixtures/navarre-demo/before-red.tif": "a".repeat(64),
+          "data/fixtures/navarre-demo/after-red.tif": "b".repeat(64),
+        },
+        softwareVersion: "0.1.0",
+      },
+    });
+
+    expect(report).toMatch(/synthetic/i);
+    expect(report).toContain("data/fixtures/navarre-demo/");
+    expect(report).toMatch(/not Earth observation pixels/i);
+    expect(report).toContain("sha256:" + "a".repeat(64));
+    expect(report).toContain("2024-06-12T10:55:00Z");
+    expect(report).toContain("not evidence of cause");
+  });
+
+  it("does not invent a synthetic origin from DEMO scene ids or unknown sources", () => {
+    const withoutProvenance = formatChangeReport({
+      contract: navarreExampleContract,
+      beforeId: "S2A_20240612_NAVARRE_DEMO",
+      afterId: "S2A_20250611_NAVARRE_DEMO",
+      candidateCount: 1,
+      validCoverage: 0.5,
+      threshold: 0.2,
+      acquiredBefore: "2024-06-12T10:55:00Z",
+      acquiredAfter: "2025-06-11T10:55:00Z",
+    });
+    const unknownSources = formatChangeReport({
+      contract: navarreExampleContract,
+      beforeId: "S2A_20240612_NAVARRE_DEMO",
+      afterId: "S2A_20250611_NAVARRE_DEMO",
+      candidateCount: 1,
+      validCoverage: 0.5,
+      threshold: 0.2,
+      acquiredBefore: "2024-06-12T10:55:00Z",
+      acquiredAfter: "2025-06-11T10:55:00Z",
+      provenance: {
+        collection: "sentinel-2-l2a",
+        processingLevelBefore: "L2A",
+        processingLevelAfter: "L2A",
+        sourceHashes: {
+          "https://example.test/products/before-red.tif": "c".repeat(64),
+          "https://example.test/products/after-red.tif": "d".repeat(64),
+        },
+        softwareVersion: "0.1.0",
+      },
+    });
+
+    expect(withoutProvenance).not.toMatch(/synthetic/i);
+    expect(withoutProvenance).not.toMatch(/not Earth observation pixels/i);
+    expect(unknownSources).not.toMatch(/synthetic/i);
+    expect(unknownSources).not.toMatch(/not Earth observation pixels/i);
+    expect(unknownSources).toContain("sha256:" + "c".repeat(64));
+  });
+
   it("states the causal limitation once", () => {
     const report = formatChangeReport({
       contract: navarreExampleContract,
